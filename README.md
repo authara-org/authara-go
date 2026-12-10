@@ -240,7 +240,17 @@ userID, ok := authara.UserIDFromContext(r.Context())
 roles, _ := authara.RolesFromContext(r.Context())
 organizationID, _ := authara.OrganizationIDFromContext(r.Context())
 organizationRole, _ := authara.OrganizationRoleFromContext(r.Context())
+accountKind, _ := authara.AccountKindFromContext(r.Context())
+emailVerified, _ := authara.EmailVerifiedFromContext(r.Context())
 ```
+
+Staff sessions expose `staff` only from a verified access token. The
+organization ID and role accessors report absence for org-less sessions. Tokens
+issued before the account-kind claim have standard semantics, even when they
+carry the signed org-less marker. Verify the application's intended audience and
+apply its own staff permissions. If the application requires verified work
+email, check `EmailVerifiedFromContext` separately.
+
 
 ---
 
