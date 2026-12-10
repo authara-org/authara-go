@@ -72,7 +72,7 @@ func accessTokenRevocationKeys(claims *accessClaims) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []string{
+	keys := []string{
 		expandRevocationKey(revokedAccessTokenKeyTemplate,
 			"{token_identifier}", tokenIdentifier,
 		),
@@ -82,11 +82,14 @@ func accessTokenRevocationKeys(claims *accessClaims) ([]string, error) {
 		expandRevocationKey(revokedAccessTokenUserKeyTemplate,
 			"{user_id}", claims.Subject,
 		),
-		expandRevocationKey(revokedAccessTokenMembershipKeyTemplate,
+	}
+	if !claims.Orgless {
+		keys = append(keys, expandRevocationKey(revokedAccessTokenMembershipKeyTemplate,
 			"{user_id}", claims.Subject,
 			"{organization_id}", claims.OrgID.String(),
-		),
-	}, nil
+		))
+	}
+	return keys, nil
 }
 
 func accessTokenIdentifier(claims *accessClaims) (string, error) {
@@ -100,7 +103,7 @@ func accessTokenIdentifier(claims *accessClaims) (string, error) {
 		}
 		return id.String(), nil
 	}
-	if claims.SessionID == uuid.Nil || claims.OrgID == uuid.Nil || claims.Subject == "" || claims.IssuedAt == nil {
+	if claims.SessionID == uuid.Nil || (!claims.Orgless && claims.OrgID == uuid.Nil) || claims.Subject == "" || claims.IssuedAt == nil {
 		return "", ErrInvalidToken
 	}
 

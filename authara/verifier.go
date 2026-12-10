@@ -11,15 +11,20 @@ import (
 )
 
 type accessClaims struct {
-	SessionID uuid.UUID `json:"sid"`
-	OrgID     uuid.UUID `json:"org_id"`
-	OrgRole   string    `json:"org_role"`
-	Roles     []string  `json:"roles"`
+	AccountKind   string    `json:"account_kind"`
+	Orgless       bool      `json:"orgless"`
+	EmailVerified bool      `json:"email_verified"`
+	SessionID     uuid.UUID `json:"sid"`
+	OrgID         uuid.UUID `json:"org_id"`
+	OrgRole       string    `json:"org_role"`
+	Roles         []string  `json:"roles"`
 
 	jwt.RegisteredClaims
 }
 
 type accessIdentity struct {
+	AccountKind      string
+	EmailVerified    bool
 	UserID           uuid.UUID
 	OrganizationID   uuid.UUID
 	OrganizationRole string
@@ -75,9 +80,23 @@ func (v *verifier) verifyWithClaims(ctx context.Context, tokenString string) (ac
 	orgRole := strings.TrimSpace(claims.OrgRole)
 	if claims.Subject == "" ||
 		claims.SessionID == uuid.Nil ||
-		claims.OrgID == uuid.Nil ||
 		claims.IssuedAt == nil ||
-		orgRole == "" {
+		len(claims.Audience) != 1 {
+		return accessIdentity{}, nil, ErrInvalidToken
+	}
+
+	kind := claims.AccountKind
+	if kind == "" {
+		kind = "standard"
+	}
+	if kind != "standard" && kind != "staff" {
+		return accessIdentity{}, nil, ErrInvalidToken
+	}
+	if claims.Orgless {
+		if claims.OrgID != uuid.Nil || claims.OrgRole != "" {
+			return accessIdentity{}, nil, ErrInvalidToken
+		}
+	} else if kind == "staff" || claims.OrgID == uuid.Nil || orgRole == "" {
 		return accessIdentity{}, nil, ErrInvalidToken
 	}
 
@@ -93,6 +112,8 @@ func (v *verifier) verifyWithClaims(ctx context.Context, tokenString string) (ac
 	}
 
 	return accessIdentity{
+		AccountKind:      kind,
+		EmailVerified:    claims.EmailVerified,
 		UserID:           userID,
 		OrganizationID:   claims.OrgID,
 		OrganizationRole: orgRole,

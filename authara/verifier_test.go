@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -183,5 +184,62 @@ func TestVerify_RejectsUnknownKeyAndHS256(t *testing.T) {
 	}
 	if _, err := v.verify(context.Background(), hmacToken); err != ErrInvalidToken {
 		t.Fatalf("HS256 error = %v, want %v", err, ErrInvalidToken)
+	}
+}
+
+func TestVerifyStaffIdentityPreservesAudienceAndOmitsOrganization(t *testing.T) {
+	v, keys := newTestVerifier(t)
+	claims := validAccessClaims(time.Now())
+	claims.AccountKind = "staff"
+	claims.Orgless = true
+	claims.OrgID = uuid.Nil
+	claims.OrgRole = ""
+	claims.Roles = nil
+	claims.EmailVerified = true
+
+	raw := signToken(t, claims, "test-kid", keys["test-kid"])
+	identity, parsed, err := v.verifyWithClaims(context.Background(), raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := withAccessIdentity(context.Background(), identity)
+	if kind, ok := AccountKindFromContext(ctx); !ok || kind != "staff" {
+		t.Fatalf("kind = %q, present = %t", kind, ok)
+	}
+	if verified, ok := EmailVerifiedFromContext(ctx); !ok || !verified {
+		t.Fatal("verified email evidence is missing")
+	}
+	if _, ok := OrganizationIDFromContext(ctx); ok {
+		t.Fatal("staff context contained an organization")
+	}
+	if _, ok := OrganizationRoleFromContext(ctx); ok {
+		t.Fatal("staff context contained an organization role")
+	}
+	revocations := &accessTokenRevocations{store: &fakeRevocationStore{values: map[string][]byte{}}}
+	if err := revocations.check(ctx, parsed); err != nil {
+		t.Fatalf("org-less revocation check: %v", err)
+	}
+
+	for _, test := range []struct {
+		name   string
+		mutate func(*accessClaims)
+	}{
+		{"wrong audience", func(c *accessClaims) { c.Audience = []string{"operator"} }},
+		{"mixed authority", func(c *accessClaims) { c.OrgID = uuid.New() }},
+		{"missing orgless marker", func(c *accessClaims) { c.Orgless = false }},
+		{"unknown kind", func(c *accessClaims) { c.AccountKind = "unknown" }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			bad := claims
+			test.mutate(&bad)
+			if _, err := v.verify(ctx, signToken(t, bad, "test-kid", keys["test-kid"])); !errors.Is(err, ErrInvalidToken) {
+				t.Fatalf("unexpected verification result: %v", err)
+			}
+		})
+	}
+	claims.AccountKind = ""
+	legacy, err := v.verify(ctx, signToken(t, claims, "test-kid", keys["test-kid"]))
+	if err != nil || legacy.AccountKind != "standard" {
+		t.Fatalf("old org-less token should have standard semantics: %v", err)
 	}
 }

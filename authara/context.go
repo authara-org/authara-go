@@ -10,8 +10,12 @@ type userIDKeyType struct{}
 type rolesKeyType struct{}
 type organizationIDKeyType struct{}
 type organizationRoleKeyType struct{}
+type accountKindKeyType struct{}
+type emailVerifiedKeyType struct{}
 
 var (
+	accountKindKey      = accountKindKeyType{}
+	emailVerifiedKey    = emailVerifiedKeyType{}
 	userIDKey           = userIDKeyType{}
 	rolesKey            = rolesKeyType{}
 	organizationIDKey   = organizationIDKeyType{}
@@ -23,7 +27,8 @@ func withAccessIdentity(ctx context.Context, identity accessIdentity) context.Co
 	ctx = withRoles(ctx, identity.Roles)
 	ctx = withOrganizationID(ctx, identity.OrganizationID)
 	ctx = withOrganizationRole(ctx, identity.OrganizationRole)
-	return ctx
+	ctx = context.WithValue(ctx, emailVerifiedKey, identity.EmailVerified)
+	return context.WithValue(ctx, accountKindKey, identity.AccountKind)
 }
 
 // withUserID returns a new context containing the authenticated user's ID.
@@ -74,7 +79,7 @@ func withOrganizationID(ctx context.Context, id uuid.UUID) context.Context {
 // OrganizationIDFromContext extracts the active organization ID from the context.
 func OrganizationIDFromContext(ctx context.Context) (uuid.UUID, bool) {
 	id, ok := ctx.Value(organizationIDKey).(uuid.UUID)
-	return id, ok
+	return id, ok && id != uuid.Nil
 }
 
 func withOrganizationRole(ctx context.Context, role string) context.Context {
@@ -84,5 +89,19 @@ func withOrganizationRole(ctx context.Context, role string) context.Context {
 // OrganizationRoleFromContext extracts the user's role in the active organization.
 func OrganizationRoleFromContext(ctx context.Context) (string, bool) {
 	role, ok := ctx.Value(organizationRoleKey).(string)
-	return role, ok
+	return role, ok && role != ""
+}
+
+// AccountKindFromContext returns the account kind from the verified access
+// credential. Older signed access tokens have standard account semantics.
+func AccountKindFromContext(ctx context.Context) (string, bool) {
+	kind, ok := ctx.Value(accountKindKey).(string)
+	return kind, ok && kind != ""
+}
+
+// EmailVerifiedFromContext returns the signed mailbox verification claim. The
+// second value is false when verified authentication is absent from the context.
+func EmailVerifiedFromContext(ctx context.Context) (bool, bool) {
+	verified, ok := ctx.Value(emailVerifiedKey).(bool)
+	return verified, ok
 }
