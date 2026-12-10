@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/authara-org/authara-go/compare/v0.28.0...v0.29.0) (2026-12-10)
+
+
+### Features
+
+* **api:** generate client from authara-core v0.37.0 ([#45](https://github.com/authara-org/authara-go/issues/45)) ([8bcd6e9](https://github.com/authara-org/authara-go/commit/8bcd6e9d7bcff50e6077531aa2a16a76074ab754))
+
 ## [0.28.0](https://github.com/authara-org/authara-go/compare/v0.27.1...v0.28.0) (2026-12-10)
 
 
