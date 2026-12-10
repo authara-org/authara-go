@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/authara-org/authara-go/compare/v0.27.1...v0.28.0) (2026-12-10)
+
+
+### Features
+
+* expose verified staff account context (BAU-644) ([#43](https://github.com/authara-org/authara-go/issues/43)) ([ba4ed60](https://github.com/authara-org/authara-go/commit/ba4ed60e336f5054aea0c11fef532258850297e0))
+
 ## [0.27.1](https://github.com/authara-org/authara-go/compare/v0.27.0...v0.27.1) (2026-11-21)
 
 
