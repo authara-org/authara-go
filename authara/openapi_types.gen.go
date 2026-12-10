@@ -22,6 +22,8 @@ type APIAccount struct {
 	User               APIAuthUser         `json:"user"`
 }
 
+type APIAccountKind string
+
 type APIAccountPasskey struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	ID         uuid.UUID  `json:"id"`
@@ -106,13 +108,14 @@ type APIAuthSession struct {
 }
 
 type APIAuthUser struct {
-	CreatedAt       time.Time  `json:"created_at"`
-	Disabled        bool       `json:"disabled"`
-	Email           string     `json:"email"`
-	EmailVerified   bool       `json:"email_verified"`
-	EmailVerifiedAt *time.Time `json:"email_verified_at,omitempty"`
-	ID              uuid.UUID  `json:"id"`
-	Username        string     `json:"username"`
+	AccountKind     APIAccountKind `json:"account_kind"`
+	CreatedAt       time.Time      `json:"created_at"`
+	Disabled        bool           `json:"disabled"`
+	Email           string         `json:"email"`
+	EmailVerified   bool           `json:"email_verified"`
+	EmailVerifiedAt *time.Time     `json:"email_verified_at,omitempty"`
+	ID              uuid.UUID      `json:"id"`
+	Username        string         `json:"username"`
 }
 
 type APIAuthenticationChallenge struct {
@@ -174,15 +177,16 @@ type APICurrentOrganizationMembers struct {
 }
 
 type APICurrentUser struct {
-	CreatedAt       time.Time              `json:"created_at"`
-	Disabled        bool                   `json:"disabled"`
-	Email           string                 `json:"email"`
-	EmailVerified   bool                   `json:"email_verified"`
-	EmailVerifiedAt *time.Time             `json:"email_verified_at,omitempty"`
-	ID              uuid.UUID              `json:"id"`
-	Organization    APIOrganizationSummary `json:"organization"`
-	Roles           []string               `json:"roles"`
-	Username        string                 `json:"username"`
+	AccountKind     APIAccountKind          `json:"account_kind"`
+	CreatedAt       time.Time               `json:"created_at"`
+	Disabled        bool                    `json:"disabled"`
+	Email           string                  `json:"email"`
+	EmailVerified   bool                    `json:"email_verified"`
+	EmailVerifiedAt *time.Time              `json:"email_verified_at,omitempty"`
+	ID              uuid.UUID               `json:"id"`
+	Organization    *APIOrganizationSummary `json:"organization,omitempty"`
+	Roles           []string                `json:"roles"`
+	Username        string                  `json:"username"`
 }
 
 type APIEmailChangeRequest struct {
@@ -486,6 +490,10 @@ type APIUserMemberships struct {
 
 const APIAcceptInvitationAudienceApp = "app"
 
+const APIAccountKindStaff APIAccountKind = "staff"
+
+const APIAccountKindStandard APIAccountKind = "standard"
+
 const APIAccountRecoveryLinkProofMethodsItemApple = "apple"
 
 const APIAccountRecoveryLinkProofMethodsItemGoogle = "google"
@@ -649,6 +657,8 @@ const APIOrganizationRoleMember APIOrganizationRole = "member"
 const APIOrganizationRoleOwner APIOrganizationRole = "owner"
 
 const APIOrganizationSessionStateStatusActive = "active"
+
+const APIOrganizationSessionStateStatusNotApplicable = "not_applicable"
 
 const APIOrganizationSessionStateStatusOrganizationRequired = "organization_required"
 

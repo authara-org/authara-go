@@ -1,11 +1,11 @@
 {
   "core": {
     "repository": "authara-org/authara",
-    "version": "v0.36.0",
-    "commit": "f03e2c6833dcb9570dcef2a301e4da24e0e5eed0",
+    "version": "v0.37.0",
+    "commit": "b37b3094f6a92400246e6ee611c34130fdd0846d",
     "contract": "contract/openapi.yaml",
-    "contractSha256": "13cb8e9800ce1ed9b1b544fec2d054509ca75ee3016f58cd089603daa8116e8b",
+    "contractSha256": "cfdc63f93c32e962cdb681c1040e6ed0b6ba2885e8063a9f2a60e1dece1fbc78",
     "revocationContract": "contract/access-token-revocations.json"
   },
-  "generatorCommit": "2aa9b61aa97811de17f926a502d39ed5d1d276b8"
+  "generatorCommit": "211a0e53d6edcdf4cc831c36ab4af9c61ea62eee"
 }
